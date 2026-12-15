@@ -1,5 +1,7 @@
 # Minesweeper, reasoned
 
+Live: https://leochilds.github.io/minesweeper-bot/
+
 A Minesweeper bot that solves boards at a pace you can watch and shows why it makes every move.
 
 Vanilla HTML/CSS/JS with ES modules, no build step and no dependencies.
