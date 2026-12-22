@@ -1,6 +1,8 @@
 // Board model. Holds the truth (mine positions); the solver never sees it,
 // only the player's view returned by view().
 
+import { rng } from '../../shared/rng.js';
+
 export const HIDDEN = -1, FLAG = -2;
 
 export const LEVELS = {
@@ -25,18 +27,6 @@ export function neighbours(w, h) {
   }
   nbCache.set(key, out);
   return out;
-}
-
-// mulberry32: small, fast, seedable, so every game can be replayed exactly.
-export function rng(seed) {
-  let a = seed >>> 0;
-  return () => {
-    a = (a + 0x6d2b79f5) >>> 0;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 }
 
 export class Game {
