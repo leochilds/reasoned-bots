@@ -1,6 +1,6 @@
 # Minesweeper, reasoned
 
-Live: https://leochilds.github.io/minesweeper-bot/minesweeper/
+Live: https://leochilds.github.io/reasoned-bots/minesweeper/
 
 A Minesweeper bot that solves boards at a pace you can watch and shows why it makes every move.
 

@@ -1,6 +1,6 @@
 # Bots, reasoned
 
-Live: https://leochilds.github.io/minesweeper-bot/
+Live: https://leochilds.github.io/reasoned-bots/
 
 A collection of small projects, each one a visualisation of a bot automating a puzzle or
 simulation at a pace you can watch, showing why it does what it does.
