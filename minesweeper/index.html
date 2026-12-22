@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minesweeper solving bot</title>
+<meta name="claude:search" content="A Minesweeper board that a bot solves by itself at a watchable pace, showing its reasoning for every move. Each step highlights the numbers it used, names the technique (single count, overlapping pair, full enumeration, forced guess) and explains it in plain English, with a mine-probability heatmap when it has to guess. Deep teal game housing with bone-coloured tiles, speed and difficulty controls, and a running win record.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="band top">
+  <a class="up" href="../">← All bots</a>
+  <h1>Minesweeper, reasoned</h1>
+  <p>A bot plays each board one deduction at a time and shows its working.</p>
+</header>
+
+<main class="band wrap">
+  <section class="stage" id="stage">
+    <div class="bar">
+      <div class="seg" id="levels" role="group" aria-label="Difficulty">
+        <button data-l="beginner">Beginner</button>
+        <button data-l="intermediate">Intermediate</button>
+        <button data-l="expert">Expert</button>
+      </div>
+      <div class="ctr"><span id="minesLeft">0</span> mines left</div>
+    </div>
+
+    <div class="housing">
+      <div class="scroll" id="scroller">
+        <div class="frame" id="frame">
+          <div></div>
+          <div class="ruler rx" id="rTop"></div>
+          <div class="ruler ry" id="rSide"></div>
+          <div class="board" id="board"><div class="ov" id="ov"></div></div>
+        </div>
+      </div>
+      <div class="banner" id="banner" hidden></div>
+    </div>
+
+    <div class="controls">
+      <button id="play" class="primary">Pause</button>
+      <button id="step">Step</button>
+      <button id="new">New board</button>
+      <button id="replay">Replay board</button>
+      <label class="speed">Speed <input type="range" id="speed" min="1" max="10" step="1" value="4"></label>
+      <label class="tog"><input type="checkbox" id="probs" checked> Probabilities</label>
+      <label class="tog"><input type="checkbox" id="auto" checked> Next board automatically</label>
+    </div>
+    <p class="meta" id="meta"></p>
+  </section>
+
+  <aside class="mind">
+    <div class="think" id="think">
+      <p class="tag" id="kind"><i></i><span>Waiting</span></p>
+      <p class="why" id="why">Press Play to start.</p>
+      <p class="eq" id="eq"></p>
+    </div>
+
+    <div class="stats">
+      <div><b id="sSteps">0</b><span>steps</span></div>
+      <div><b id="sClear">0%</b><span>cleared</span></div>
+      <div><b id="sGuess">0</b><span>guesses</span></div>
+      <div><b id="sRisk">100%</b><span>survival so far</span></div>
+    </div>
+
+    <div class="block">
+      <h2>Cells settled by each technique</h2>
+      <div id="tech" class="tech"></div>
+    </div>
+
+    <div class="block">
+      <h2 id="recTitle">Record</h2>
+      <p class="rec" id="rec"></p>
+      <div class="strip" id="strip"></div>
+    </div>
+
+    <div class="block">
+      <h2>Reasoning log</h2>
+      <ol class="log" id="log"></ol>
+    </div>
+  </aside>
+</main>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
