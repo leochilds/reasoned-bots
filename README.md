@@ -1,19 +1,35 @@
-# Minesweeper, reasoned
+# Bots, reasoned
 
 Live: https://leochilds.github.io/minesweeper-bot/
 
-A Minesweeper bot that solves boards at a pace you can watch and shows why it makes every move.
+A collection of small projects, each one a visualisation of a bot automating a puzzle or
+simulation at a pace you can watch, showing why it does what it does.
 
 Vanilla HTML/CSS/JS with ES modules, no build step and no dependencies.
 
-- `src/game.js`: board model and seeded mine placement. The first click always opens a region.
-- `src/solver.js`: `think(view)` sees only what a player sees and returns one explained step.
-  It tries these techniques in order: single count, overlapping pair, full frontier enumeration
-  (exact probabilities, weighted by the global mine count), then the lowest-risk guess.
-- `src/main.js`: the animated view, reasoning overlay, stats and log.
+| Project | What it does |
+| --- | --- |
+| [minesweeper/](minesweeper/) | Solves Minesweeper boards and explains every move. |
 
-Run: `python3 -m http.server`, then open http://localhost:8000.
-Check the solver: `node tools/bench.mjs 500` plays seeded games headlessly. It fails if any
-"certain" move is ever wrong, and prints win rates.
+Run: `python3 -m http.server` from the repo root, then open http://localhost:8000.
 
-Keys: Space plays or pauses, → steps once, N starts a new board.
+## Layout
+
+Each project is a self-contained directory at the repo root, served as-is by GitHub Pages:
+
+```
+<project>/
+  index.html   the page
+  style.css
+  src/         ES modules; keep the logic separate from the view so it runs under Node
+  tools/       headless checks, run with node
+  README.md
+```
+
+The root `package.json` only marks `.js` files as ES modules for Node. Projects share nothing
+else; anything two projects both need gets extracted when the second one needs it, not before.
+
+## Adding a project
+
+1. Create `<project>/` with the layout above, using relative paths only.
+2. Add a card to the root `index.html` and a row to the table above.

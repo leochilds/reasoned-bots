@@ -25,6 +25,8 @@ button, input { font: inherit; color: inherit; }
 .top { padding-block: 28px 8px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 20px; }
 .top h1 { font: 700 clamp(30px, 4vw, 44px)/1.05 Sora, system-ui, sans-serif; margin: 0; }
 .top p { margin: 0; color: var(--mute); }
+.top .up { flex-basis: 100%; color: var(--mute); font-size: 14px; text-decoration: none; }
+.top .up:hover { color: var(--ink); }
 
 .wrap { max-width: 1400px; margin: 0 auto; padding-block: 16px 48px; display: grid; gap: 28px; grid-template-columns: minmax(0, 1fr); }
 @media (min-width: 1000px) { .wrap { grid-template-columns: minmax(0, 1fr) 380px; align-items: start; } }
