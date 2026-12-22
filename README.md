@@ -10,6 +10,7 @@ Vanilla HTML/CSS/JS with ES modules, no build step and no dependencies.
 | Project | What it does |
 | --- | --- |
 | [minesweeper/](minesweeper/) | Solves Minesweeper boards and explains every move. |
+| [sudoku/](sudoku/) | Solves Sudoku grids by deduction alone, one explained step at a time. |
 
 Run: `python3 -m http.server` from the repo root, then open http://localhost:8000.
 
@@ -20,14 +21,18 @@ Each project is a self-contained directory at the repo root, served as-is by Git
 ```
 <project>/
   index.html   the page
-  style.css
+  style.css    board styles; the rest comes from ../shared/base.css
   src/         ES modules; keep the logic separate from the view so it runs under Node
   tools/       headless checks, run with node
   README.md
 ```
 
-The root `package.json` only marks `.js` files as ES modules for Node. Projects share nothing
-else; anything two projects both need gets extracted when the second one needs it, not before.
+`shared/` holds what more than one project uses: `base.css` (palette, page layout, controls, the
+reasoning overlay and the side panel) and `rng.js` (a seeded random generator, so any board can be
+replayed). A project's own `style.css` only styles its board. Code moves into `shared/` when a
+second project needs it, not before.
+
+The root `package.json` only marks `.js` files as ES modules for Node.
 
 ## Adding a project
 
