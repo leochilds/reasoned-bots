@@ -14,15 +14,19 @@
 <header class="band top">
   <a class="up" href="../">← All bots</a>
   <h1>Cube, reasoned</h1>
-  <p>A bot shuffles a twist cube, then solves it layer by layer and shows its working.</p>
+  <p>A bot shuffles a twist cube, then solves it step by step and shows its working.</p>
 </header>
 
 <main class="band wrap">
   <section class="stage" id="stage">
     <div class="bar">
-      <ol class="stages" id="stages" aria-label="Stages"></ol>
+      <div class="seg" id="methods" role="group" aria-label="Method">
+        <button data-m="beginner">Beginner</button>
+        <button data-m="advanced">Advanced</button>
+      </div>
       <div class="ctr" id="count"></div>
     </div>
+    <ol class="stages" id="stages" aria-label="Stages"></ol>
 
     <div class="housing">
       <div class="view">
@@ -46,6 +50,7 @@
     <div class="think" id="think">
       <p class="tag" id="kind"><i></i><span>Waiting</span></p>
       <p class="why" id="why">Press Play to start.</p>
+      <div class="diagram" id="diagram"></div>
       <p class="eq" id="eq"></p>
     </div>
 
