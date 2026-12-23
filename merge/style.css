@@ -1,0 +1,46 @@
+/* The tile board. Everything else comes from ../shared/base.css. */
+
+.board { --gap: calc(var(--cs) * .09); position: relative; width: calc(var(--cs) * 4); height: calc(var(--cs) * 4); margin: 0 auto; border-radius: 14px;
+  background: radial-gradient(circle at center, var(--open) 0 0) 0 0 / var(--cs) var(--cs); }
+/* empty cells */
+.board::before { content: ''; position: absolute; inset: 0; border-radius: 14px;
+  background:
+    linear-gradient(var(--deep), var(--deep)) 0 0 / var(--cs) var(--gap) repeat-x,
+    linear-gradient(90deg, var(--deep) var(--gap), transparent 0) 0 0 / var(--cs) var(--cs),
+    linear-gradient(var(--deep) var(--gap), transparent 0) 0 0 / var(--cs) var(--cs);
+  outline: var(--gap) solid var(--deep); outline-offset: calc(var(--gap) * -1); }
+
+/* the wall the tiles are about to slide towards */
+.board::after { content: ''; position: absolute; border-radius: 6px; background: var(--sun); box-shadow: 0 0 22px 4px var(--sun); z-index: 2; opacity: 0; transition: opacity .15s; }
+.board[data-dir]::after { opacity: 1; }
+.board[data-dir=up]::after { left: 6%; right: 6%; top: 1px; height: 6px; }
+.board[data-dir=down]::after { left: 6%; right: 6%; bottom: 1px; height: 6px; }
+.board[data-dir=left]::after { top: 6%; bottom: 6%; left: 1px; width: 6px; }
+.board[data-dir=right]::after { top: 6%; bottom: 6%; right: 1px; width: 6px; }
+
+.tile { position: absolute; left: 0; top: 0; width: var(--cs); height: var(--cs); padding: calc(var(--gap) / 2 + 1px); transform: translate(calc(var(--cs) * var(--x)), calc(var(--cs) * var(--y))); transition: transform var(--slide, 100ms) ease-out; }
+.tile span { display: grid; place-items: center; width: 100%; height: 100%; border-radius: calc(var(--cs) * .13); background: var(--bg); color: var(--fg, #0a1d24); font: 700 calc(var(--cs) * var(--fs, .4))/1 Sora, sans-serif; box-shadow: inset 0 2px 0 #fff4, inset 0 -3px 0 #0002; }
+.tile span.new { animation: appear .18s ease-out backwards; }
+.tile span.pop { animation: bump .2s ease-out; }
+@keyframes appear { from { transform: scale(.3); opacity: 0; } }
+@keyframes bump { 40% { transform: scale(1.14); } }
+
+.t1 { --bg: var(--bone); } .t2 { --bg: var(--bone2); }
+.t3 { --bg: #a9e8dc; } .t4 { --bg: var(--aqua); }
+.t5 { --bg: #b9d2ff; } .t6 { --bg: var(--peri); }
+.t7 { --bg: var(--violet); --fs: .34; } .t8 { --bg: var(--rose); --fs: .34; } .t9 { --bg: var(--orange); --fs: .34; }
+.t10 { --bg: var(--sun); --fs: .28; }
+.t11 { --bg: var(--red); --fg: #fff; --fs: .28; box-shadow: 0 0 22px var(--red), inset 0 2px 0 #fff4 !important; }
+.t12 { --bg: #fff; --fs: .28; box-shadow: 0 0 26px #fff, inset 0 -3px 0 #0002 !important; }
+.t12.wide { --fs: .23; }
+
+.tr { grid-template-columns: 4.6em minmax(0, 1fr) 5.2em; }
+.tr.off { opacity: .45; }
+.tr.best span { font-weight: 600; }
+
+.facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+.facts li { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+.facts li span { color: var(--mute); }
+.facts li b { font-weight: 600; }
+
+.log li { grid-template-columns: 3.4em 4.4em minmax(0, 1fr); }
