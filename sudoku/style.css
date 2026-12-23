@@ -1,6 +1,4 @@
 /* Sudoku board. Everything else comes from ../shared/base.css. */
-:root { --violet: #c8a6ff; --rose: #ff9ec7; --orange: #ffa25c; }
-
 .board { position: relative; display: grid; grid-template-columns: repeat(9, var(--cs)); grid-auto-rows: var(--cs); }
 /* heavier lines between the 3×3 boxes, drawn over the cells so the grid stays uniform */
 .board::before {
