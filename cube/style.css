@@ -1,0 +1,35 @@
+/* The cube: a 3D view and a flat net. Everything else comes from ../shared/base.css. */
+
+/* sticker colours, named after the face whose centre carries them */
+.cU { --c: var(--sun); } .cD { --c: var(--bone); } .cF { --c: var(--aqua); }
+.cR { --c: var(--red); } .cB { --c: var(--peri); } .cL { --c: var(--violet); }
+
+.view { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 48px; padding-block: 8px; }
+
+/* 3D view: 26 cubies, each a box of six dark faces with stickers on the outside */
+.scene { --q: clamp(40px, 11vw, 66px); width: calc(var(--q) * 5.4); height: calc(var(--q) * 5.4); perspective: calc(var(--q) * 13); display: grid; place-items: center; }
+.spin { position: relative; width: 0; height: 0; transform-style: preserve-3d; transform: rotateX(-27deg) rotateY(-38deg); animation: orbit 50s linear infinite; }
+@keyframes orbit { to { transform: rotateX(-27deg) rotateY(322deg); } }
+.cubie { position: absolute; left: calc(var(--q) / -2); top: calc(var(--q) / -2); width: var(--q); height: var(--q); transform-style: preserve-3d; }
+/* faces are culled from behind so nothing shows through the seams between cubies */
+.cubie b { position: absolute; inset: 0; display: grid; background: #0b1519; border-radius: 10%; backface-visibility: hidden; }
+.cubie i { margin: 6%; border-radius: 14%; background: var(--c, none); box-shadow: inset 0 0 0 1.5px #0002, inset 0 3px 0 #fff3; }
+.cubie i.hot { box-shadow: inset 0 0 0 3px #0a1d24, inset 0 0 0 5.5px #fff; }
+
+/* the net: U above F, D below it, then L F R B in a row */
+.net { --n: clamp(17px, 5.4vw, 30px); display: grid; grid-template-columns: repeat(4, max-content); gap: 7px; }
+.net .face { display: grid; grid-template-columns: repeat(3, var(--n)); grid-auto-rows: var(--n); gap: 2px; }
+.net i { border-radius: 18%; background: var(--c); display: grid; place-items: center; font: 700 calc(var(--n) * .46)/1 Sora, sans-serif; font-style: normal; color: #0a1d2499; }
+.net i.hot { box-shadow: 0 0 0 2px #0a1d24, 0 0 0 4.5px #fff; z-index: 1; }
+
+/* stage progress */
+.stages { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; font-size: 13px; font-weight: 500; }
+.stages li { padding: 5px 11px; border-radius: 999px; background: var(--deep); color: var(--mute); border: 1.5px solid transparent; }
+.stages li.done { color: var(--ink); }
+.stages li.done::before { content: '✓ '; color: var(--aqua); }
+.stages li.on { color: var(--ink); border-color: var(--k); }
+
+/* the move sequence: each turn lights up as it is made */
+.eq b { display: inline-block; font-weight: 500; padding: 0 5px; margin: 1px 0; border-radius: 5px; }
+.eq b.on { background: var(--sun); color: var(--deep); }
+.eq b.done { opacity: .45; }

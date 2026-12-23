@@ -11,6 +11,7 @@ Vanilla HTML/CSS/JS with ES modules, no build step and no dependencies.
 | --- | --- |
 | [minesweeper/](minesweeper/) | Solves Minesweeper boards and explains every move. |
 | [sudoku/](sudoku/) | Solves Sudoku grids by deduction alone, one explained step at a time. |
+| [cube/](cube/) | Shuffles a 3×3×3 twist cube in 3D and solves it layer by layer. |
 
 Run: `python3 -m http.server` from the repo root, then open http://localhost:8000.
 
