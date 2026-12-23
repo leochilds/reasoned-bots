@@ -15,6 +15,9 @@
   --peri: #8fb8ff;
   --aqua: #3fe0c5;
   --red: #ff5a3c;
+  --violet: #c8a6ff;
+  --rose: #ff9ec7;
+  --orange: #ffa25c;
   --cs: 32px;
 }
 * { box-sizing: border-box; min-width: 0; }
