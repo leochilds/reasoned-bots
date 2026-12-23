@@ -1,4 +1,4 @@
-// The bot. think() looks at the cube and returns ONE step: the moves, the
+// The beginner method. think() looks at the cube and returns ONE step: the moves, the
 // piece it is working on, and a plain-English reason. It never searches for a
 // solution. It solves layer by layer, the way a person learns to, and every
 // step is a case it recognises:
@@ -29,21 +29,23 @@ export const STAGES = [
 
 export const COLOUR = { U: 'yellow', D: 'cream', F: 'teal', R: 'coral', B: 'blue', L: 'violet' };
 
-const side = k => SIDES[((k % 4) + 4) % 4];
-const tr = (alg, k) => alg.split(' ').map(m => (SIDES.includes(m[0]) ? side(SIDES.indexOf(m[0]) + k) + m.slice(1) : m));
-const sim = (cube, moves) => cube.clone().apply(moves);
+export const side = k => SIDES[((k % 4) + 4) % 4];
+export const tr = (alg, k) => alg.split(' ').map(m => (SIDES.includes(m[0]) ? side(SIDES.indexOf(m[0]) + k) + m.slice(1) : m));
+export const sim = (cube, moves) => cube.clone().apply(moves);
 // The turn of the top, if any, after which `ok` holds.
-const spin = (cube, ok) => [[], ['U'], ['U2'], ["U'"]].find(u => ok(sim(cube, u)));
+export const spin = (cube, ok) => [[], ['U'], ['U2'], ["U'"]].find(u => ok(sim(cube, u)));
 // The front face that puts side faces a and b at front and right.
-const frameOf = (a, b) => [0, 1, 2, 3].find(k => [a, b].includes(side(k)) && [a, b].includes(side(k + 1)));
+export const frameOf = (a, b) => [0, 1, 2, 3].find(k => [a, b].includes(side(k)) && [a, b].includes(side(k + 1)));
 
-const cap = s => s[0].toUpperCase() + s.slice(1);
-const face = f => (f === 'U' ? 'the top' : f === 'D' ? 'the bottom' : `the ${COLOUR[f]} face`);
-const piece = (...cs) => `the ${cs.map(c => COLOUR[c]).join('–')} ${cs.length === 2 ? 'edge' : 'corner'}`;
-const number = ['none', 'one', 'two', 'three', 'all four'];
+export const cap = s => s[0].toUpperCase() + s.slice(1);
+export const face = f => (f === 'U' ? 'the top' : f === 'D' ? 'the bottom' : `the ${COLOUR[f]} face`);
+export const piece = (...cs) => `the ${cs.map(c => COLOUR[c]).join('–')} ${cs.length === 2 ? 'edge' : 'corner'}`;
+export const number = ['none', 'one', 'two', 'three', 'all four'];
+
+const ORDER = [['cross', cross], ['corners', corners], ['middle', middle], ['topcross', topCross], ['topface', topFace], ['topcorners', topCorners], ['topedges', topEdges]];
 
 export function think(cube) {
-  for (const [id, stage] of [['cross', cross], ['corners', corners], ['middle', middle], ['topcross', topCross], ['topface', topFace], ['topcorners', topCorners], ['topedges', topEdges]]) {
+  for (const [id, stage] of ORDER) {
     const st = stage(cube);
     if (st) return { ...st, stage: id, moves: tidy(st.moves) };
   }
@@ -51,7 +53,7 @@ export function think(cube) {
 }
 
 // 1. Bottom cross: each cream edge goes under the side face of its other colour.
-function cross(cube) {
+export function cross(cube) {
   for (const X of SIDES) {
     const { at } = cube.find('D', X), d = at.D, o = at[X];
     if (d === 'D' && o === X) continue;
@@ -157,7 +159,7 @@ function middle(cube) {
 }
 
 // 4. Top cross: get all four top edges yellow side up.
-function topCross(cube) {
+export function topCross(cube) {
   const up = SIDES.filter(s => cube.look('U', ['U', s]) === 'U');
   if (up.length === 4) return;
   const has = s => up.includes(s);
@@ -184,7 +186,7 @@ function topCross(cube) {
 // 5. Top face: twist the top corners until they all show yellow. One
 // seven-move sequence twists three corners and leaves the cross alone; the
 // only decision is which way to hold the cube.
-function topFace(cube) {
+export function topFace(cube) {
   const corner = k => ['U', side(k), side(k + 3)]; // the front-left corner when side(k) is in front
   const up = [0, 1, 2, 3].filter(k => cube.look('U', corner(k)) === 'U');
   if (up.length === 4) return;
@@ -203,7 +205,7 @@ function topFace(cube) {
 
 // 6. Top corners: a side whose two top corners match is already right
 // relative to itself, so cycle the other three corners around it.
-function topCorners(cube) {
+export function topCorners(cube) {
   const pair = s => cube.look(s, ['U', s, side(SIDES.indexOf(s) + 1)]) === cube.look(s, ['U', s, side(SIDES.indexOf(s) + 3)]);
   const matched = SIDES.filter(pair);
   if (matched.length === 4) {
@@ -215,14 +217,14 @@ function topCorners(cube) {
   return {
     moves: tr("R' F R' B2 R F' R' B2 R2", k),
     text: matched.length
-      ? `The whole top is yellow, so only positions are left. The two top corners on ${face(matched[0])} show the same colour there, so that pair is correct relative to each other. Holding that pair at the back, nine moves cycle the other three corners into order.`
+      ? `The whole top is yellow, so only positions are left. The two top corners on ${face(matched[0])} show the same colour there, so that pair is correct relative to each other. Holding that pair at the back, nine moves cycle three corners round, which leaves all four in order.`
       : `The whole top is yellow, so only positions are left. No side has two matching top corners, which means two corners are swapped diagonally. Nine moves cycle three corners and leave one side with a matching pair.`,
   };
 }
 
 // 7. Top edges: a finished side stays at the back while the other three
 // edges cycle one way or the other.
-function topEdges(cube) {
+export function topEdges(cube) {
   const done = SIDES.filter(s => cube.look(s, ['U', s]) === s);
   if (done.length === 4) return;
   const k = done.length ? SIDES.indexOf(done[0]) + 2 : 0;

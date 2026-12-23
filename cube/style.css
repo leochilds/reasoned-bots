@@ -21,9 +21,12 @@
 .net .face { display: grid; grid-template-columns: repeat(3, var(--n)); grid-auto-rows: var(--n); gap: 2px; }
 .net i { border-radius: 18%; background: var(--c); display: grid; place-items: center; font: 700 calc(var(--n) * .46)/1 Sora, sans-serif; font-style: normal; color: #0a1d2499; }
 .net i.hot { box-shadow: 0 0 0 2px #0a1d24, 0 0 0 4.5px #fff; z-index: 1; }
+/* where the pieces being placed belong */
+.net i.slot { outline: 2px dashed var(--ink); outline-offset: 1px; }
+.cubie i.slot { outline: 2.5px dashed #fff; outline-offset: -5px; }
 
 /* stage progress */
-.stages { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; font-size: 13px; font-weight: 500; }
+.stages { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0 0 12px; padding: 0; font-size: 13px; font-weight: 500; }
 .stages li { padding: 5px 11px; border-radius: 999px; background: var(--deep); color: var(--mute); border: 1.5px solid transparent; }
 .stages li.done { color: var(--ink); }
 .stages li.done::before { content: '✓ '; color: var(--aqua); }
@@ -33,3 +36,10 @@
 .eq b { display: inline-block; font-weight: 500; padding: 0 5px; margin: 1px 0; border-radius: 5px; }
 .eq b.on { background: var(--sun); color: var(--deep); }
 .eq b.done { opacity: .45; }
+
+/* the top layer seen from above: the pattern the bot recognised, or where pieces must go */
+.diagram { margin-top: 12px; display: flex; align-items: center; gap: 14px; color: var(--mute); font-size: 13px; line-height: 1.4; }
+.diagram:empty { display: none; }
+.diagram svg { width: 150px; flex: none; }
+
+.log li { grid-template-columns: 2.4em 9.6em minmax(0, 1fr); }
