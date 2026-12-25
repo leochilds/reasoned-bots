@@ -1,6 +1,6 @@
 // Plays seeded games headlessly until the snake fills the board. Fails if the
 // loop misses a cell, the snake ever crashes, or its body stops lying along
-// the loop in order. Reports moves taken, with and without shortcuts.
+// the loop cell after cell. Reports moves taken, with and without shortcuts.
 //   node snake/tools/bench.mjs [games=50] [width=14] [height=10]
 import { deal } from '../src/game.js';
 import { think, read } from '../src/solver.js';
@@ -19,14 +19,15 @@ function checkLoop({ cells, order }, seed) {
 function play(shortcuts) {
   let moves = 0, worst = 0, ms = 0;
   for (let s = 1; s <= games; s++) {
-    const seed = s * 7919, { game, loop } = deal(w, h, seed);
+    const seed = s * 7919, { game, loop } = deal(w, h, seed), mind = { loop };
     checkLoop(loop, seed);
     const t0 = performance.now();
     while (!game.won) {
-      const st = think(game, loop, { shortcuts });
+      const was = mind.loop, st = think(game, mind, { shortcuts });
+      if (mind.loop !== was) checkLoop(mind.loop, seed);
       game.step(st.dir);
       if (game.dead) throw new Error(`seed ${seed}: crashed on move ${game.moves + 1}`);
-      if (!read(game, loop).ordered) throw new Error(`seed ${seed}: body out of order after move ${game.moves}`);
+      if (!read(game, mind.loop).onLoop) throw new Error(`seed ${seed}: body off the loop after move ${game.moves}`);
       if (game.moves > w * h * w * h) throw new Error(`seed ${seed}: not finishing`);
     }
     ms += performance.now() - t0;

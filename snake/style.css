@@ -2,7 +2,7 @@
 
 .board { display: block; margin: 0 auto; border-radius: 10px; }
 
-.tr { grid-template-columns: 4.6em minmax(0, 1fr) 6.4em; }
+.tr { grid-template-columns: 4.6em minmax(0, 1fr) 7.6em; }
 .tr.off { opacity: .45; }
 .tr.best span { font-weight: 600; }
 .tr b { font-weight: 500; font-size: 13px; }
