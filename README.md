@@ -13,6 +13,7 @@ Vanilla HTML/CSS/JS with ES modules, no build step and no dependencies.
 | [sudoku/](sudoku/) | Solves Sudoku grids by deduction alone, one explained step at a time. |
 | [cube/](cube/) | Shuffles a 3×3×3 twist cube in 3D and solves it by a beginner or an advanced method. |
 | [merge/](merge/) | Plays a slide-and-merge tile game to 2048 and beyond by looking ahead. |
+| [snake/](snake/) | Grows a snake until it fills the board, taking only shortcuts it can prove safe. |
 
 Run: `python3 -m http.server` from the repo root, then open http://localhost:8000.
 
