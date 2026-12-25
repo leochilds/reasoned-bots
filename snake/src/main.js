@@ -17,9 +17,8 @@ const KIND = {
   eat: ['Eat', 'var(--aqua)'],
   cut: ['Shortcut', 'var(--sun)'],
   loop: ['Follow the loop', 'var(--peri)'],
-  chase: ['Go round', 'var(--violet)'],
 };
-const NOTE = { wall: 'wall', body: 'own body', behind: 'could box in', past: 'past the food', late: 'board too full', off: 'switched off' };
+const NOTE = { wall: 'wall', body: 'own body', lane: 'against the lane', ring: 'closes a ring', split: 'cuts cells off' };
 const num = n => n.toLocaleString('en-GB');
 const css = getComputedStyle(document.documentElement);
 const C = Object.fromEntries(['open', 'line', 'sun', 'red', 'ink', 'deep'].map(k => [k, css.getPropertyValue('--' + k).trim()]));
@@ -36,8 +35,8 @@ el.speed.value = store.get('speed', 5);
 for (const k of ['cuts', 'lines', 'auto']) el[k].checked = store.get(k, true);
 
 // ---- state -------------------------------------------------------------
-let game, loop, seed, gen = 0, playing = true, resume = null, stepOnce = false;
-let ended = false, cuts = 0, last = null; // last: the move just made
+let game, loop, mind, seed, gen = 0, playing = true, resume = null, stepOnce = false;
+let ended = false, cuts = 0, last = null, fresh = []; // last: the move just made; fresh: the steps of loop it regrew
 let lap = { moves: 0, loop: 0 };           // since the last food: moves made, and what the loop alone would take
 let slide = { t0: 0, ms: 0, left: -1 }, painted = 0;
 
@@ -73,7 +72,7 @@ function paint() { frame ||= requestAnimationFrame(draw); }
 // Drawn in units of one cell.
 function draw(now) {
   frame = 0;
-  const { w, h, n, body } = game, len = body.length;
+  const { w, h, body } = game, len = body.length;
   const X = c => c % w + 0.5, Y = c => Math.floor(c / w) + 0.5;
   const t = slide.ms ? Math.min(1, (now - slide.t0) / slide.ms) : 1;
   const path = list => { ctx.beginPath(); list.forEach((c, i) => (i ? ctx.lineTo(X(c), Y(c)) : ctx.moveTo(X(c), Y(c)))); };
@@ -88,13 +87,11 @@ function draw(now) {
     ctx.strokeStyle = C.line; ctx.lineWidth = 0.07;
     ctx.stroke();
     if (last && !ended) {
-      if (last.q > 1) { // the steps of loop this move skipped
-        const from = loop.order[body[len - 2]];
-        path(Array.from({ length: last.q + 1 }, (_, i) => loop.cells[(from + i) % n]));
-        ctx.strokeStyle = C.sun; ctx.lineWidth = 0.16; ctx.globalAlpha = 0.45;
-        ctx.stroke();
-        ctx.globalAlpha = 1;
-      }
+      ctx.beginPath();
+      for (const [a, b] of fresh) { ctx.moveTo(X(a), Y(a)); ctx.lineTo(X(b), Y(b)); }
+      ctx.strokeStyle = C.sun; ctx.lineWidth = 0.14; ctx.globalAlpha = 0.6;
+      ctx.stroke();
+      ctx.globalAlpha = 1;
       path(last.route); // the rest of the planned route
       ctx.strokeStyle = C.ink; ctx.lineWidth = 0.13;
       ctx.setLineDash([0.001, 0.34]);
@@ -143,19 +140,21 @@ function say(label, tint, text, eq = '') {
 }
 function renderOptions(st) {
   el.tech.innerHTML = DIRS.map((d, i) => {
-    const o = st?.options[i], ok = o?.state === 'ok', best = st?.dir === i;
-    const width = ok ? Math.max(6, (100 * st.moves) / o.moves) : 0;
-    const note = !o ? '' : !ok ? NOTE[o.state] : !st.ahead ? 'towards tail' : `${num(o.moves)} ${o.moves === 1 ? 'move' : 'moves'}`;
+    const o = st?.options[i], ok = o?.state === 'ok', best = st?.dir === i, near = ok && Math.min(...st.options.filter(x => x.state === 'ok').map(x => x.far));
+    const width = !ok ? 0 : o.far === Infinity ? 6 : Math.max(6, (100 * (near + 1)) / (o.far + 1));
+    const note = !o ? '' : !ok ? NOTE[o.state] : o.far === Infinity ? 'by the loop' : `${num(o.far + 1)} ${o.far ? 'moves' : 'move'}`;
     return `<div class="tr ${best ? 'best' : ok || !o ? '' : 'off'}" style="--k:${best ? KIND[st.kind][1] : 'var(--line)'}"><span>${ARROW[i]} ${d[0].toUpperCase() + d.slice(1)}</span><div class="t"><i style="--v:${width}%"></i></div><b>${note}</b></div>`;
   }).join('');
 }
 function renderFacts() {
-  const r = read(game, loop), left = game.n - r.length;
+  const r = read(game, loop), left = game.n - r.length, { w, head, food } = game;
+  const line = Math.abs(head % w - food % w) + Math.abs(Math.floor(head / w) - Math.floor(food / w));
+  const plan = last && last.route[last.route.length - 1] === food ? last.route.length - 1 : 0;
   el.facts.innerHTML = (game.won ? [] : [
+    ['Food, in a straight line', `${num(line)} ${line === 1 ? 'move' : 'moves'}`],
+    ['Food, by the planned route', plan ? `${num(plan)} ${plan === 1 ? 'move' : 'moves'}` : 'none yet'],
     ['Food, following the loop', `${num(r.toFood)} ${r.toFood === 1 ? 'move' : 'moves'}`],
-    ['Empty loop between head and tail', `${num(r.open)} ${r.open === 1 ? 'cell' : 'cells'}`],
-    ['Empty cells my body stretches across', num(r.gaps)],
-    ['Shortcuts', !el.cuts.checked ? 'switched off' : r.length * 2 < game.n ? 'allowed' : 'stopped: board half full'],
+    ['Shortcuts', el.cuts.checked ? 'allowed' : 'switched off'],
   ]).map(([k, v]) => `<li><span>${k}</span><b>${v}</b></li>`).join('');
   el.sMoves.textContent = num(game.moves);
   el.sLen.textContent = num(r.length);
@@ -198,12 +197,18 @@ async function run(g) {
   try {
     while (!game.won && !game.dead) {
       await gate(g);
-      const st = think(game, loop, { shortcuts: el.cuts.checked });
+      const was = loop, st = think(game, mind, { shortcuts: el.cuts.checked });
+      loop = mind.loop;
+      fresh = [];
+      if (loop !== was) loop.cells.forEach((c, i) => { // the steps of the new loop that the old one did not have
+        const to = loop.cells[(i + 1) % game.n], gap = Math.abs(was.order[c] - was.order[to]);
+        if (gap !== 1 && gap !== game.n - 1) fresh.push([c, to]);
+      });
       const res = game.step(st.dir);
       if (game.dead) break;
       last = st;
       lap.moves++;
-      if (st.q > 1) cuts++;
+      if (st.kind === 'cut') cuts++;
       slide = { t0: performance.now(), ms: pace(), left: res.left };
       paint();
       if (res.ate) {
@@ -235,7 +240,8 @@ function newGame(s = Math.floor(Math.random() * 2 ** 31)) {
   wake();
   seed = s;
   ({ game, loop } = deal(...SIZES[size], seed));
-  ended = false; cuts = 0; last = null;
+  mind = { loop };
+  ended = false; cuts = 0; last = null; fresh = [];
   lap = { moves: 0, loop: read(game, loop).toFood };
   slide = { t0: 0, ms: 0, left: -1 };
   el.log.innerHTML = '';
@@ -243,7 +249,7 @@ function newGame(s = Math.floor(Math.random() * 2 ** 31)) {
   renderOptions(null);
   renderFacts();
   renderRecord();
-  el.meta.textContent = `Game #${seed}. The faint line is a loop through every cell; the dots are the route the bot plans to the food, and a shortcut lights up the steps of loop it skips.`;
+  el.meta.textContent = `Game #${seed}. The faint line is a loop through every cell. When the bot takes a shortcut it regrows the loop, and the new stretches light up. The dots are the route it plans to the food.`;
   say('New game', 'var(--bone)', playing ? 'A loop through every cell is drawn. The snake starts on it, three cells long.' : 'Press Play to watch, or Step to go one move at a time.');
   document.querySelectorAll('#sizes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === size));
   run(gen);
