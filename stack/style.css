@@ -1,0 +1,20 @@
+/* The well and the two pieces beside it are canvases. Everything else comes
+   from ../shared/base.css. */
+
+.well { display: flex; justify-content: center; align-items: flex-start; gap: 18px; }
+.board { display: block; border-radius: 10px; flex: none; }
+.tray { flex: none; width: 76px; display: grid; gap: 6px; }
+.tray p { margin: 0; color: var(--mute); font-size: 13px; }
+.tray canvas { display: block; width: 76px; height: 76px; background: var(--open); border-radius: 10px; margin-bottom: 10px; }
+
+.tr { grid-template-columns: 36px 5.6em minmax(0, 1fr) 4.2em; }
+.tr svg { display: block; color: var(--p); }
+.tr.best span { font-weight: 600; }
+.tr b { font-weight: 500; font-size: 13px; }
+
+.facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 14px; }
+.facts li { display: flex; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+.facts li span { color: var(--mute); }
+.facts li b { font-weight: 600; }
+
+.log li { grid-template-columns: 3.6em 4.4em minmax(0, 1fr); }
