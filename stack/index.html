@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stack bot</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../shared/base.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="band top">
+  <a class="up" href="../">← All bots</a>
+  <h1>Stack, reasoned</h1>
+  <p>A bot drops falling pieces into a well to complete rows, weighing every place each piece could go and explaining its choice.</p>
+</header>
+
+<main class="band wrap">
+  <section class="stage" id="stage">
+    <div class="bar">
+      <div class="seg" id="sets" role="group" aria-label="Pieces">
+        <button data-s="fours">Fours</button>
+        <button data-s="mixed">Ones to fives</button>
+        <button data-s="fives">Fives</button>
+      </div>
+      <div class="ctr" id="score"></div>
+    </div>
+
+    <div class="housing">
+      <div class="well" id="well">
+        <canvas class="board" id="board" role="img" aria-label="The well"></canvas>
+        <div class="tray">
+          <p>This piece</p>
+          <canvas id="now" role="img" aria-label="The piece to place"></canvas>
+          <p>Next</p>
+          <canvas id="next" role="img" aria-label="The next piece"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button id="play" class="primary">Pause</button>
+      <button id="step">Step</button>
+      <button id="new">New game</button>
+      <button id="replay">Replay game</button>
+      <label class="speed">Speed <input type="range" id="speed" min="1" max="10" step="1" value="5"></label>
+      <label class="tog"><input type="checkbox" id="ahead" checked> Look at the next piece</label>
+      <label class="tog"><input type="checkbox" id="marks" checked> Show the plan</label>
+      <label class="tog"><input type="checkbox" id="auto" checked> Next game automatically</label>
+    </div>
+    <p class="meta" id="meta"></p>
+  </section>
+
+  <aside class="mind">
+    <div class="think" id="think">
+      <p class="tag" id="kind"><i></i><span>Waiting</span></p>
+      <p class="why" id="why">Press Play to start.</p>
+      <p class="eq" id="eq"></p>
+    </div>
+
+    <div class="stats">
+      <div><b id="sPieces">0</b><span>pieces</span></div>
+      <div><b id="sRows">0</b><span>rows cleared</span></div>
+      <div><b id="sHoles">0</b><span>holes</span></div>
+      <div><b id="sTall">0</b><span>rows high</span></div>
+    </div>
+
+    <div class="block">
+      <h2>The best places for this piece</h2>
+      <div id="tech" class="tech"></div>
+    </div>
+
+    <div class="block">
+      <h2>What the bot sees in the stack</h2>
+      <ul class="facts" id="facts"></ul>
+    </div>
+
+    <div class="block">
+      <h2>Record</h2>
+      <p class="rec" id="rec"></p>
+    </div>
+
+    <div class="block">
+      <h2>Rows cleared</h2>
+      <ol class="log" id="log"></ol>
+    </div>
+  </aside>
+</main>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
