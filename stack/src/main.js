@@ -3,7 +3,7 @@ import { think, read, where } from './solver.js';
 
 const $ = id => document.getElementById(id);
 const el = {
-  board: $('board'), well: $('well'), now: $('now'), next: $('next'), score: $('score'), meta: $('meta'),
+  board: $('board'), well: $('well'), next: $('next'), score: $('score'), meta: $('meta'),
   play: $('play'), step: $('step'), new: $('new'), replay: $('replay'), speed: $('speed'),
   ahead: $('ahead'), marks: $('marks'), auto: $('auto'),
   think: $('think'), kind: $('kind'), why: $('why'), eq: $('eq'),
@@ -18,6 +18,7 @@ const KIND = {
   hole: ['Least bad', 'var(--orange)'],
   fit: ['Fit', 'var(--peri)'],
 };
+const KEY = { turn: '↻', left: '←', right: '→', drop: '↓' };
 const num = n => n.toLocaleString('en-GB');
 const rowsOf = n => `${num(n)} ${n === 1 ? 'row' : 'rows'}`;
 const css = getComputedStyle(document.documentElement);
@@ -37,13 +38,13 @@ for (const k of ['ahead', 'marks', 'auto']) el[k].checked = store.get(k, true);
 
 // ---- state -------------------------------------------------------------
 let game, seed, gen = 0, playing = true, resume = null, stepOnce = false, ended = false, redo = false;
-let view;          // the cells as drawn, which lag the game while a piece falls
-let aim = null;    // the bot's decision for the piece about to drop
-let fall = null;   // the piece on its way down
+let view;          // the cells as drawn, which lag the game while a piece lands
+let aim = null;    // the bot's decision for the piece in the well
+let live = null;   // the falling piece, gliding from one move to the next
 let flash = null;  // completed rows on their way out
 let painted = 0;
 
-const pace = () => 2400 * 0.62 ** (el.speed.value - 1); // ms a piece
+const pace = () => 420 * 0.66 ** (el.speed.value - 1); // ms a move
 const nap = (ms, g) => new Promise(r => setTimeout(r, ms)).then(() => { if (g !== gen) throw 'stale'; });
 
 function gate(g) {
@@ -67,7 +68,7 @@ function fit() {
   el.board.style.height = game.h * cs + 'px';
   el.board.width = Math.round(game.w * cs * dpr);
   el.board.height = Math.round(game.h * cs * dpr);
-  for (const c of [el.now, el.next]) c.width = c.height = Math.round(76 * dpr);
+  el.next.width = el.next.height = Math.round(76 * dpr);
   renderTray();
   paint();
 }
@@ -135,10 +136,10 @@ function draw(now) {
     edge(ctx, aim.turn.cells, aim.x, aim.y);
   }
 
-  if (fall) {
-    const t = fall.ms ? Math.min(1, (now - fall.t0) / fall.ms) : 1;
-    const y = -fall.turn.h + (fall.y + fall.turn.h) * t * t;
-    for (const [dx, dy] of fall.turn.cells) block(ctx, fall.x + dx, y + dy, fall.colour);
+  if (live) {
+    const t = live.ms ? Math.min(1, (now - live.t0) / live.ms) : 1;
+    const x = live.fx + (live.x - live.fx) * t, y = live.fy + (live.y - live.fy) * t;
+    for (const [dx, dy] of live.turn.cells) block(ctx, x + dx, y + dy, live.colour);
     moving ||= t < 1;
   }
   if (flash) {
@@ -153,15 +154,11 @@ function draw(now) {
 }
 
 function renderTray() {
-  for (const [canvas, piece] of [[el.now, game.over ? null : game.piece], [el.next, game.next]]) {
-    const c = canvas.getContext('2d'), unit = canvas.width / 5.6;
-    c.setTransform(1, 0, 0, 1, 0, 0);
-    c.clearRect(0, 0, canvas.width, canvas.height);
-    if (!piece) continue;
-    const turn = piece.turns[0];
-    c.setTransform(unit, 0, 0, unit, 0, 0);
-    for (const [dx, dy] of turn.cells) block(c, (5.6 - turn.w) / 2 + dx, (5.6 - turn.h) / 2 + dy, C[tint(piece)]);
-  }
+  const c = el.next.getContext('2d'), unit = el.next.width / 5.6, turn = game.next.turns[0];
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.clearRect(0, 0, el.next.width, el.next.height);
+  c.setTransform(unit, 0, 0, unit, 0, 0);
+  for (const [dx, dy] of turn.cells) block(c, (5.6 - turn.w) / 2 + dx, (5.6 - turn.h) / 2 + dy, C[tint(game.next)]);
 }
 
 // ---- panel -------------------------------------------------------------
@@ -190,6 +187,7 @@ function renderFacts(st) {
     ['Steps along the top', num(r.steps)],
     ['Tallest column', `${r.tallest} of ${game.h}`],
     ['Places weighed for this piece', st ? num(st.weighed) : '0'],
+    ['Moves to get it there', st ? st.path.map(m => KEY[m]).join(' ') : 'none'],
     ['Next piece', el.ahead.checked ? 'in view' : 'ignored'],
   ].map(([k, v]) => `<li><span>${k}</span><b>${v}</b></li>`).join('');
   el.sPieces.textContent = num(game.placed);
@@ -216,7 +214,7 @@ function logClear(st, n) {
 // ---- the loop ----------------------------------------------------------
 function finish() {
   ended = true;
-  aim = null;
+  aim = live = null;
   record.games[set] = (record.games[set] || 0) + 1;
   store.set('record', record);
   renderRecord();
@@ -224,15 +222,17 @@ function finish() {
   renderOptions(null);
   renderTray();
   paint();
-  say('Topped out', 'var(--red)', `The next piece has nowhere to go. The bot placed ${num(game.placed)} pieces and cleared ${rowsOf(game.lines)}.`);
+  say('Topped out', 'var(--red)', `The next piece has no room to enter the well. The bot placed ${num(game.placed)} pieces and cleared ${rowsOf(game.lines)}.`);
 }
 
 async function run(g) {
   try {
     while (!game.over) {
       // Decide, and show the decision before acting on it.
-      const st = think(game, { ahead: el.ahead.checked }), p = pace();
+      const st = think(game, { ahead: el.ahead.checked }), piece = game.piece, colour = C[tint(piece)];
+      const glide = (from, ms) => ({ turn: piece.turns[game.at.k], x: game.at.x, y: game.at.y, fx: from.x, fy: from.y, colour, t0: performance.now(), ms });
       aim = st;
+      live = glide(game.at, 0);
       const now = performance.now();
       if (!playing || now - painted > 70) { // the panel need not keep up at top speed
         painted = now;
@@ -242,22 +242,32 @@ async function run(g) {
         renderFacts(st);
       }
       paint();
-      await nap(p * 0.45, g);
+      await nap(pace() * 3, g);
       await gate(g);
       if (redo) { redo = false; continue; }
 
-      const piece = game.piece, was = game.cells.slice();
-      const res = game.place(st.k, st.x);
+      // One move at a time. The piece falls a row with each turn or step.
+      let res = null, was;
+      for (const move of st.path) {
+        const from = { ...game.at };
+        was = game.cells.slice();
+        res = game.act(move);
+        if (res) break;
+        live = glide(from, pace());
+        paint();
+        await nap(live.ms, g);
+      }
       aim = null;
       view = was;
-      fall = { turn: st.turn, x: st.x, y: res.y, colour: C[tint(piece)], t0: performance.now(), ms: p * 0.35 };
+      const top = Math.min(res.y, live.y); // the drop is quicker than the fall, but still a fall
+      live = { turn: st.turn, x: res.x, y: res.y, fx: res.x, fy: top, colour, t0: performance.now(), ms: pace() * Math.max(1, 0.4 * (res.y - top)) };
       renderTray();
       paint();
-      await nap(fall.ms, g);
-      fall = null;
+      await nap(live.ms, g);
+      live = null;
       if (res.rows.length) {
         view = res.before;
-        flash = { rows: res.rows, t0: performance.now(), ms: p * 0.3 };
+        flash = { rows: res.rows, t0: performance.now(), ms: pace() * 2 };
         paint();
         await nap(flash.ms, g);
         flash = null;
@@ -269,7 +279,7 @@ async function run(g) {
     }
     finish();
     if (el.auto.checked) {
-      await nap(Math.max(3000, pace() * 2), g);
+      await nap(Math.max(3000, pace() * 20), g);
       await gate(g);
       newGame();
     } else setPlaying(false);
@@ -284,11 +294,11 @@ function newGame(s = Math.floor(Math.random() * 2 ** 31)) {
   seed = s;
   game = deal(set, seed);
   view = game.cells;
-  ended = redo = false; aim = fall = flash = null; painted = 0;
+  ended = redo = false; aim = live = flash = null; painted = 0;
   el.log.innerHTML = '';
   fit();
   renderRecord();
-  el.meta.textContent = `Game #${seed}. The bright outline is where the piece will land. The dashed outline is the runner-up, and the dotted one is where the bot means to put the next piece.`;
+  el.meta.textContent = `Game #${seed}. The piece falls a row with each turn or step, then drops. The bright outline is where it will land. The dashed outline is the runner-up, and the dotted one is where the bot means to put the next piece.`;
   document.querySelectorAll('#sets button').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === set));
   run(gen);
 }

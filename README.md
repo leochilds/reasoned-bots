@@ -14,7 +14,7 @@ Vanilla HTML/CSS/JS with ES modules, no build step and no dependencies.
 | [cube/](cube/) | Shuffles a 3×3×3 twist cube in 3D and solves it by a beginner or an advanced method. |
 | [merge/](merge/) | Plays a slide-and-merge tile game to 2048 and beyond by looking ahead. |
 | [snake/](snake/) | Grows a snake until it fills the board, taking only shortcuts it can prove safe. |
-| [stack/](stack/) | Drops falling pieces into a well to complete rows, weighing every place each could go. |
+| [stack/](stack/) | Turns and steers falling pieces into a well to complete rows, weighing every place each can still reach. |
 
 Run: `python3 -m http.server` from the repo root, then open http://localhost:8000.
 

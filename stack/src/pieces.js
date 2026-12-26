@@ -36,16 +36,15 @@ function shapes(n) {
   return [...found.keys()].sort().map(k => found.get(k));
 }
 
-// One way up for a piece: its cells, its size, how far down each of its
-// columns reaches, and each of its rows as bits.
+// One way up for a piece: its cells, its size, and each of its rows as bits.
 function turn(cells) {
   const w = Math.max(...cells.map(c => c[0])) + 1, h = Math.max(...cells.map(c => c[1])) + 1;
-  const under = new Array(w).fill(0), rows = new Array(h).fill(0);
-  for (const [x, y] of cells) { under[x] = Math.max(under[x], y + 1); rows[y] |= 1 << x; }
-  return { cells, w, h, under, rows };
+  const rows = new Array(h).fill(0);
+  for (const [x, y] of cells) rows[y] |= 1 << x;
+  return { cells, w, h, rows };
 }
 
-// The pieces of the given sizes. Each is dealt lying flat (turns[0]), and
+// The pieces of the given sizes. Each enters lying flat (turns[0]), and
 // turns[k] is that after k quarter turns clockwise.
 export function pieceSet(sizes) {
   return sizes.flatMap(shapes).map((cells, id) => {

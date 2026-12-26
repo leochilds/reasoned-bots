@@ -14,7 +14,7 @@
 <header class="band top">
   <a class="up" href="../">← All bots</a>
   <h1>Stack, reasoned</h1>
-  <p>A bot drops falling pieces into a well to complete rows, weighing every place each piece could go and explaining its choice.</p>
+  <p>A bot turns and steers falling pieces into a well to complete rows, weighing every place each piece can still reach and explaining its choice.</p>
 </header>
 
 <main class="band wrap">
@@ -32,8 +32,6 @@
       <div class="well" id="well">
         <canvas class="board" id="board" role="img" aria-label="The well"></canvas>
         <div class="tray">
-          <p>This piece</p>
-          <canvas id="now" role="img" aria-label="The piece to place"></canvas>
           <p>Next</p>
           <canvas id="next" role="img" aria-label="The next piece"></canvas>
         </div>
