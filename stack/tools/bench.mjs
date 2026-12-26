@@ -1,8 +1,9 @@
 // Plays seeded games headlessly, each until the well tops out or a number of
-// pieces has been placed. Fails if the solver's packed drop ever disagrees
-// with the game's own, a full row is left standing, the cells do not add up,
-// or the bot gives up while a place remains. Reports rows cleared, with the
-// next piece in view and without.
+// pieces has been placed. Every piece is played move by move through the game
+// itself. Fails if a move is refused, the piece lands anywhere but where the
+// solver said, a full row is left standing, the cells do not add up, or the
+// bot and the game disagree about whether the game is over. Reports rows
+// cleared, with the next piece in view and without.
 //   node stack/tools/bench.mjs [games=20] [pieces=5000] [set=fours] [height=20]
 import { deal, SETS } from '../src/game.js';
 import { think, read } from '../src/solver.js';
@@ -17,12 +18,17 @@ function play(ahead) {
     let size = 0;
     const t0 = performance.now();
     while (!game.over && game.placed < cap) {
-      const st = think(game, { ahead });
-      if (!st) throw new Error(`seed ${seed}: no place found for piece ${game.placed + 1}, but one exists`);
-      if (game.rest(st.turn, st.x) !== st.y) throw new Error(`seed ${seed}: piece ${game.placed + 1} lands in row ${game.rest(st.turn, st.x)}, the solver said ${st.y}`);
+      const st = think(game, { ahead }), n = game.placed + 1;
+      if (!st) throw new Error(`seed ${seed}: no place found for piece ${n}, though it has entered`);
       size += game.piece.size;
-      const res = game.place(st.k, st.x);
-      if (res.rows.length !== st.own.lines) throw new Error(`seed ${seed}: piece ${game.placed} cleared ${res.rows.length} rows, the solver said ${st.own.lines}`);
+      let res = null;
+      for (const move of st.path) {
+        if (res) throw new Error(`seed ${seed}: piece ${n} landed before its moves were done`);
+        res = game.act(move);
+      }
+      if (!res) throw new Error(`seed ${seed}: piece ${n} still falling after its moves`);
+      if (res.k !== st.k || res.x !== st.x || res.y !== st.y) throw new Error(`seed ${seed}: piece ${n} landed at turn ${res.k}, column ${res.x}, row ${res.y}; the solver said ${st.k}, ${st.x}, ${st.y}`);
+      if (res.rows.length !== st.own.lines) throw new Error(`seed ${seed}: piece ${n} cleared ${res.rows.length} rows, the solver said ${st.own.lines}`);
       let filled = 0;
       for (let r = 0; r < h; r++) {
         const n = game.cells.subarray(r * 10, r * 10 + 10).reduce((a, v) => a + !!v, 0);
@@ -32,7 +38,7 @@ function play(ahead) {
       if (filled !== size - 10 * game.lines) throw new Error(`seed ${seed}: cells do not add up after piece ${game.placed}`);
       if (game.placed % 16 === 0) holes += read(game).holes;
     }
-    if (game.over && think(game, { ahead })) throw new Error(`seed ${seed}: game over with a place left`);
+    if (game.over && think(game, { ahead })) throw new Error(`seed ${seed}: the game is over but the solver found a place`);
     ms += performance.now() - t0;
     lines += game.lines; pieces += game.placed; lost += game.over;
   }

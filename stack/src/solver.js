@@ -1,5 +1,7 @@
-// The bot. It tries the piece in every column, every way up, and judges the
-// stack each would leave by four things a player watches:
+// The bot. A piece falls a row with every turn or step, so first the bot
+// works out which columns and ways up it can still get the piece to before
+// the stack is in the way. It judges the stack each of those places would
+// leave by four things a player watches:
 //   - rows completed, which are the point of the game
 //   - holes: empty cells with a block above them, which cannot be filled
 //     until the rows over them are cleared
@@ -8,11 +10,14 @@
 //   - height: the columns' heights added up. A low stack has time to recover
 // With the next piece in view it goes one further: for each place it finds
 // the best place the next piece could then take, and judges the stack after
-// both. think() returns the place with the best outlook, every place ranked,
-// and a plain-English account of the choice.
+// both. think() returns the place with the best outlook, the moves that take
+// the piece there, every place ranked, and a plain-English account of the
+// choice.
 //
 // The search works on a packed copy of the well, one row to a number and one
 // bit to a cell, so that a row is tested or a hole counted in one step.
+
+import { nudge } from './game.js';
 
 // The weights are Lee Yiyuan's, found by a genetic search for this kind of player.
 export const WEIGHTS = { lines: 0.760666, holes: -0.35663, steps: -0.184483, height: -0.510066 };
@@ -40,12 +45,44 @@ function measure(rows, w, h, tops) {
 }
 const worth = lines => WEIGHTS.lines * lines + WEIGHTS.holes * holes + WEIGHTS.steps * steps + WEIGHTS.height * height;
 
-// The row a piece's top edge rests in when dropped in column x. Negative if it sticks out of the well.
-function settle(tops, h, turn, x) {
-  let y = h;
-  for (let i = 0; i < turn.w; i++) y = Math.min(y, h - tops[x + i] - turn.under[i]);
-  return y;
+const hits = (rows, h, turn, x, y) => {
+  if (y + turn.h > h) return true;
+  for (let dy = 0; dy < turn.h; dy++) if (rows[y + dy] & turn.rows[dy] << x) return true;
+  return false;
+};
+
+// Every place the piece can be got to: it enters at the top, each turn or
+// step costs it a row of height, and once lined up it is dropped. Places are
+// found fewest moves first. Each has `from` and `move`, which lead back to
+// the start.
+const STEPS = ['left', 'right'], MOVES = ['turn', 'left', 'right'];
+function reach(rows, w, h, piece) {
+  const first = piece.turns[0], x0 = (w - first.w) >> 1;
+  if (hits(rows, h, first, x0, 0)) return [];
+  const seen = new Uint8Array(piece.turns.length * w), list = [{ k: 0, x: x0, y: 0, turn: first, from: null, move: null, fixed: false }];
+  seen[x0] = 1;
+  for (let i = 0; i < list.length; i++) {
+    const s = list[i];
+    if (!s.fixed) for (const move of piece.turns.length > 1 ? MOVES : STEPS) {
+      const { k, x } = nudge(piece, w, s.k, s.x, move), turn = piece.turns[k];
+      if (x < 0 || x + turn.w > w || seen[k * w + x] || hits(rows, h, turn, x, s.y)) continue;
+      seen[k * w + x] = 1;
+      const fixed = hits(rows, h, turn, x, s.y + 1); // it lands as it arrives
+      list.push({ k, x, y: fixed ? s.y : s.y + 1, turn, from: s, move, fixed });
+    }
+  }
+  for (const s of list) { // drop it from where it has got to
+    s.top = s.y;
+    while (!hits(rows, h, s.turn, s.x, s.y + 1)) s.y++;
+  }
+  return list;
 }
+function path(c) {
+  const moves = c.fixed ? [] : ['drop'];
+  for (let s = c; s.from; s = s.from) moves.unshift(s.move);
+  return moves;
+}
+
 // Writes `from` with the piece added and full rows removed into `to`. Returns the rows removed.
 function lay(from, to, h, full, turn, x, y) {
   let lines = 0, t = h - 1;
@@ -87,45 +124,37 @@ function edge(a, b) {
 
 export function think(game, { ahead = true } = {}) {
   const { w, h, piece, next } = game, full = (1 << w) - 1;
-  const base = pack(game), r1 = new Uint16Array(h), r2 = new Uint16Array(h);
-  const t0 = new Int8Array(w), t1 = new Int8Array(w), t2 = new Int8Array(w);
-  measure(base, w, h, t0);
+  const base = pack(game), r1 = new Uint16Array(h), r2 = new Uint16Array(h), tops = new Int8Array(w);
+  measure(base, w, h, tops);
   const before = { holes, steps, height, tallest };
   const ranked = [];
   let weighed = 0;
 
-  piece.turns.forEach((turn, k) => {
-    for (let x = 0; x + turn.w <= w; x++) {
-      const y = settle(t0, h, turn, x);
-      if (y < 0) continue;
-      const lines = lay(base, r1, h, full, turn, x, y);
-      measure(r1, w, h, t1);
-      weighed++;
-      // own: the stack once this piece is down. end: the stack the score is for.
-      const c = { k, x, y, turn, own: { lines, holes, steps, height, tallest }, alone: worth(lines), then: null };
-      c.end = c.own;
-      c.score = c.alone;
-      if (ahead) {
-        let best = -Infinity;
-        next.turns.forEach((turn2, k2) => {
-          for (let x2 = 0; x2 + turn2.w <= w; x2++) {
-            const y2 = settle(t1, h, turn2, x2);
-            if (y2 < 0) continue;
-            const lines2 = lay(r1, r2, h, full, turn2, x2, y2);
-            measure(r2, w, h, t2);
-            weighed++;
-            const s = worth(lines + lines2);
-            if (s <= best) continue;
-            best = s;
-            c.then = { k: k2, x: x2, y: y2, turn: turn2, lines: lines2 };
-            c.end = { lines: lines + lines2, holes, steps, height, tallest };
-          }
-        });
-        c.score = c.then ? best : c.alone - 1000; // nowhere for the next piece: a last resort
+  for (const c of reach(base, w, h, piece)) {
+    const lines = lay(base, r1, h, full, c.turn, c.x, c.y);
+    measure(r1, w, h, tops);
+    weighed++;
+    // own: the stack once this piece is down. end: the stack the score is for.
+    c.own = c.end = { lines, holes, steps, height, tallest };
+    c.alone = c.score = worth(lines);
+    c.then = null;
+    if (ahead) {
+      let best = -Infinity;
+      for (const n of reach(r1, w, h, next)) {
+        const lines2 = lay(r1, r2, h, full, n.turn, n.x, n.y);
+        measure(r2, w, h, tops);
+        weighed++;
+        const s = worth(lines + lines2);
+        if (s <= best) continue;
+        best = s;
+        c.then = n;
+        n.lines = lines2;
+        c.end = { lines: lines + lines2, holes, steps, height, tallest };
       }
-      ranked.push(c);
+      c.score = c.then ? best : c.alone - 1000; // no room for the next piece to enter: a last resort
     }
-  });
+    ranked.push(c);
+  }
   if (!ranked.length) return null;
   ranked.sort((a, b) => b.score - a.score || b.alone - a.alone);
 
@@ -143,16 +172,16 @@ export function think(game, { ahead = true } = {}) {
   const rough = c.own.steps - before.steps;
   if (!c.own.lines && rough) text += ` The top of the stack is ${rough < 0 ? 'more level' : 'more jagged'} for it.`;
   if (c.then) text += ` The next piece can then go in ${where(c.then)}${c.then.lines ? `, completing ${many(c.then.lines, 'row')}` : ''}.`;
-  else if (ahead) text += ' Nothing leaves room for the next piece.';
+  else if (ahead) text += ' Nothing it can reach leaves room for the next piece to enter.';
   if (swayed) text += ` Taken alone, the place in ${where(greedy)} looks better, but it leaves the next piece a worse one.`;
-  else if (!second) text += ' It is the only place the piece fits.';
+  else if (!second) text += ' It is the only place the piece can reach.';
   else {
     const why = second.score < c.score - 1e-9 && edge(c, second);
     text += ` The runner-up, ${where(second)}${how(piece, second)}, ${why ? `${why}${c.then && second.then ? ' once the next piece is down' : ''}` : 'would do just as well'}.`;
   }
 
   return {
-    k: c.k, x: c.x, y: c.y, turn: c.turn, kind, text, ranked, weighed, before, own: c.own, then: c.then,
+    k: c.k, x: c.x, y: c.y, turn: c.turn, path: path(c), kind, text, ranked, weighed, before, own: c.own, then: c.then,
     eq: `holes ${before.holes} → ${c.own.holes}  ·  steps ${before.steps} → ${c.own.steps}  ·  tallest ${before.tallest} → ${c.own.tallest}`,
   };
 }
